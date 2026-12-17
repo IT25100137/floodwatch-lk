@@ -1,0 +1,5 @@
+risk_category,lower_threshold_m3s,upper_threshold_m3s
+LOW,,129.92
+MODERATE,129.92,192.2
+HIGH,192.2,301.0
+VERY HIGH,301.0,

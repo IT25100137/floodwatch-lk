@@ -1,0 +1,21 @@
+{
+    "project": "FloodWatch LK",
+    "model_type": "Random Forest",
+    "training_records": 2537,
+    "feature_count": 30,
+    "input_start": "2020-01-04",
+    "input_end": "2026-12-14",
+    "risk_thresholds_m3s": [
+        129.92,
+        192.2,
+        301.0
+    ],
+    "risk_categories": [
+        "LOW",
+        "MODERATE",
+        "HIGH",
+        "VERY HIGH"
+    ],
+    "data_type": "Historical research dataset",
+    "warning": "Research prototype only. Not an official flood warning system."
+}

@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+*.pem
+*.key
+.vscode/
+node_modules/
+backend/api_backup.py
+frontend/index_backup.html

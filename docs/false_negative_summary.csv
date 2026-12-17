@@ -1,0 +1,2 @@
+total_records,ai_false_negatives,baseline_also_missed,ai_only_missed,average_actual_discharge,maximum_actual_discharge,average_prediction_gap
+2110,19,16,3,297.38157894736844,480.95,33.603518828153355

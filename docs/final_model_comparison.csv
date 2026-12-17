@@ -1,0 +1,4 @@
+Model,MAE,RMSE,R2
+Original Random Forest,13.789,48.194,0.8856
+Improved Random Forest,12.333,35.917,0.9365
+Persistence Baseline,15.489,40.842,0.9178

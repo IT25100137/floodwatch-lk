@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodWatch LK</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1220;
+    color: #e5e7eb;
+}
+
+header {
+    background: #111c30;
+    padding: 25px 6%;
+    border-bottom: 1px solid #293c59;
+}
+
+header h1 { color: #38bdf8; margin: 0; }
+header p { color: #94a3b8; }
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap: 18px;
+}
+
+.card, .panel {
+    background: #17243a;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #293c59;
+    margin-bottom: 20px;
+}
+
+.card h3 { color: #94a3b8; font-size: 14px; }
+.value { color: #38bdf8; font-size: 23px; font-weight: bold; }
+
+h2 { color: #38bdf8; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap: 15px;
+}
+
+label {
+    display: block;
+    margin: 10px 0 6px;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+input {
+    width: 100%;
+    padding: 11px;
+    background: #0b1220;
+    color: white;
+    border: 1px solid #475569;
+    border-radius: 6px;
+}
+
+button {
+    background: #0284c7;
+    color: white;
+    padding: 13px 22px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+button:hover { background: #0369a1; }
+
+#result { display: none; }
+
+#risk { font-size: 28px; font-weight: bold; }
+
+.notice { color: #fbbf24; font-size: 13px; }
+footer { text-align: center; padding: 25px; color: #64748b; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js">
+async function loadAnalytics() {
+
+    try {
+
+        const response = await fetch("/analytics");
+        const data = await response.json();
+
+        if (!response.ok) throw new Error("Analytics unavailable");
+
+        new Chart(document.getElementById("dischargeChart"), {
+            type: "line",
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: "River Discharge (m3/s)",
+                    data: data.discharge,
+                    borderColor: "#38bdf8",
+                    backgroundColor: "rgba(56,189,248,0.15)",
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#e5e7eb" } }
+                },
+                scales: {
+                    x: { ticks: { color: "#94a3b8" } },
+                    y: { ticks: { color: "#94a3b8" } }
+                }
+            }
+        });
+
+        const names = {
+            colombo: "Colombo",
+            gampaha: "Gampaha",
+            kegalle: "Kegalle",
+            nuwara_eliya: "Nuwara Eliya",
+            ratnapura: "Ratnapura"
+        };
+
+        const datasets = Object.entries(data.rainfall).map(
+            ([city, values]) => ({
+                label: names[city],
+                data: values
+            })
+        );
+
+        new Chart(document.getElementById("rainfallChart"), {
+            type: "bar",
+            data: {
+                labels: data.dates,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#e5e7eb" } }
+                },
+                scales: {
+                    x: { ticks: { color: "#94a3b8" } },
+                    y: { ticks: { color: "#94a3b8" } }
+                }
+            }
+        });
+
+        console.log("Historical charts loaded successfully!");
+
+    } catch(error) {
+        console.error("Analytics Error:", error);
+    }
+}
+
+loadAnalytics();
+
+</script>
+</head>
+
+<body>
+
+<header>
+    <h1>🌊 FLOODWATCH LK</h1>
+    <p>AI-Powered River Discharge Forecasting System | Sri Lanka</p>
+<div style="padding:15px 6%;background:#17243a;"><a href="/map" style="color:#38bdf8;font-weight:bold;">🌍 Open Interactive Sri Lanka Map →</a></div></header>
+
+<div class="container">
+
+    <div class="cards">
+        <div class="card">
+            <h3>Monitoring River</h3>
+            <div class="value">Kelani River</div>
+        </div>
+
+        <div class="card">
+            <h3>AI Model</h3>
+            <div class="value">Random Forest</div>
+        </div>
+
+        <div class="card">
+            <h3>Forecast</h3>
+            <div class="value">Next Day</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>AI River Discharge Forecast</h2>
+        <p>Enter historical rainfall and discharge observations.</p>
+
+        <p id="sampleStatus" class="notice">Loading historical data...</p>
+<form id="predictionForm">
+
+            <div class="grid">
+                <div>
+                    <label>Observation Date</label>
+                    <input type="date" id="forecast_date" required>
+                </div>
+
+                <div>
+                    <label>Current Discharge (m³/s)</label>
+                    <input type="number" id="discharge_today" min="0" step="any" required>
+                </div>
+
+                <div>
+                    <label>Yesterday Discharge (m³/s)</label>
+                    <input type="number" id="discharge_yesterday" min="0" step="any" required>
+                </div>
+
+                <div>
+                    <label>2 Days Ago Discharge (m³/s)</label>
+                    <input type="number" id="discharge_two_days" min="0" step="any" required>
+                </div>
+            </div>
+
+            <h2>Rainfall Data (mm)</h2>
+            <div id="rainfallInputs" class="grid"></div>
+
+            <button type="submit">Generate AI Prediction</button>
+        </form>
+    </div>
+
+    <div class="panel" id="result">
+        <h2>Prediction Result</h2>
+        <div id="predictionDetails"></div>
+    </div>
+
+    
+<div class="panel">
+    <h2>River Discharge Analysis</h2>
+    <p>Historical River Discharge - Last 30 Days</p>
+    <div style="height:320px">
+        <canvas id="dischargeChart"></canvas>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Rainfall Comparison</h2>
+    <p>Rainfall Across Five Cities - Last 30 Days</p>
+    <div style="height:350px">
+        <canvas id="rainfallChart"></canvas>
+    </div>
+</div>
+
+
+<div class="panel" id="modelPerformance">
+    <h2>Machine Learning Validation</h2>
+    <p>Five-fold strict walk-forward evaluation</p>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Mean Absolute Error</h3>
+            <div class="value">9.757</div>
+            <p>m3/s</p>
+        </div>
+
+        <div class="card">
+            <h3>RMSE</h3>
+            <div class="value">25.391</div>
+            <p>m3/s</p>
+        </div>
+
+        <div class="card">
+            <h3>R2 Score</h3>
+            <div class="value">0.953</div>
+        </div>
+
+        <div class="card">
+            <h3>MAE Reduction vs Baseline</h3>
+            <div class="value">19.01%</div>
+        </div>
+
+    </div>
+
+    <p>Training records: 2,537</p>
+    <p>Input features: 30</p>
+    <p>Data period: 2020 - 2026</p>
+
+    <p class="notice">
+        Historical research evaluation using modelled
+        river discharge data. Not an official flood warning.
+        Do not use for emergency decisions.
+    </p>
+</div>
+
+<div class="panel">
+        <h2>About FloodWatch LK</h2>
+        <p>
+        FloodWatch LK is a Machine Learning research project
+        designed to forecast next-day river discharge using
+        rainfall and historical river data.
+        </p>
+        <p class="notice">
+        Research prototype only. Not an official flood warning.
+        </p>
+    </div>
+
+</div>
+
+<footer>FLOODWATCH LK | AI & Machine Learning | Sri Lanka</footer>
+
+<script>
+
+const cities = [
+    ["colombo", "Colombo"],
+    ["gampaha", "Gampaha"],
+    ["kegalle", "Kegalle"],
+    ["nuwara_eliya", "Nuwara Eliya"],
+    ["ratnapura", "Ratnapura"]
+];
+
+const container = document.getElementById("rainfallInputs");
+
+cities.forEach(([key, name]) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+        <h3>${name}</h3>
+        <label>Today (mm)</label>
+        <input type="number" min="0" step="any" id="${key}_today" required>
+        <label>Yesterday (mm)</label>
+        <input type="number" min="0" step="any" id="${key}_yesterday" required>
+        <label>2 Days Ago (mm)</label>
+        <input type="number" min="0" step="any" id="${key}_two" required>
+        <label>3 Days Ago (mm)</label>
+        <input type="number" min="0" step="any" id="${key}_three" required>
+    `;
+
+    container.appendChild(card);
+});
+
+document.getElementById("predictionForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const rainfall = {};
+
+    cities.forEach(([key]) => {
+        rainfall[key] = {
+            today_mm: Number(document.getElementById(key+"_today").value),
+            yesterday_mm: Number(document.getElementById(key+"_yesterday").value),
+            two_days_ago_mm: Number(document.getElementById(key+"_two").value),
+            three_days_ago_mm: Number(document.getElementById(key+"_three").value)
+        };
+    });
+
+    const payload = {
+        forecast_date: document.getElementById("forecast_date").value,
+        discharge_today_m3s: Number(document.getElementById("discharge_today").value),
+        discharge_yesterday_m3s: Number(document.getElementById("discharge_yesterday").value),
+        discharge_two_days_ago_m3s: Number(document.getElementById("discharge_two_days").value),
+        rainfall: rainfall
+    };
+
+    const result = document.getElementById("result");
+    const details = document.getElementById("predictionDetails");
+
+    result.style.display = "block";
+    details.textContent = "Processing prediction...";
+
+    try {
+        const response = await fetch("/predict", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(JSON.stringify(data.detail));
+
+        details.innerHTML = `
+            <p>Forecast Date: <b>${data.forecast_date}</b></p>
+            <p>Current Discharge: <b>${data.current_discharge_m3s} m³/s</b></p>
+            <p>Predicted Discharge: <b>${data.predicted_discharge_m3s} m³/s</b></p>
+            <p>Discharge Change: <b>${data.predicted_change_m3s} m³/s</b></p>
+            <p>Statistical Discharge Category:</p>
+            <div id="risk">${data.risk_level}</div>
+    <p>Classifier Score:
+    <b>${(data.risk_probability * 100).toFixed(2)}%</b></p>
+    <p>Regression Category:
+    <b>${data.regression_risk_level}</b></p>
+    <p>Model: ${data.model}</p>
+    <p class="notice">
+    Classifier score is not a calibrated flood probability.
+    </p>
+            <p class="notice">${data.warning}</p>
+        `;
+
+    } catch(error) {
+        details.textContent = "Prediction Error: " + error.message;
+    }
+});
+
+
+
+// Automatically load historical demonstration data
+async function loadSampleData() {
+
+    const status = document.getElementById("sampleStatus");
+
+    try {
+
+        const response = await fetch("/sample-input");
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Unable to load historical data");
+        }
+
+        document.getElementById("forecast_date").value =
+            data.forecast_date;
+
+        document.getElementById("discharge_today").value =
+            data.discharge_today_m3s;
+
+        document.getElementById("discharge_yesterday").value =
+            data.discharge_yesterday_m3s;
+
+        document.getElementById("discharge_two_days").value =
+            data.discharge_two_days_ago_m3s;
+
+        cities.forEach(([key]) => {
+
+            const rain = data.rainfall[key];
+
+            document.getElementById(key+"_today").value =
+                rain.today_mm;
+
+            document.getElementById(key+"_yesterday").value =
+                rain.yesterday_mm;
+
+            document.getElementById(key+"_two").value =
+                rain.two_days_ago_mm;
+
+            document.getElementById(key+"_three").value =
+                rain.three_days_ago_mm;
+
+        });
+
+        status.textContent =
+            "Historical demonstration data loaded successfully. Latest date: "
+            + data.forecast_date
+            + ". This is NOT live data.";
+
+    } catch(error) {
+
+        status.textContent =
+            "Could not load historical data: " + error.message;
+
+    }
+}
+
+loadSampleData();
+
+
+
+async function loadAnalytics() {
+
+    try {
+
+        const response = await fetch("/analytics");
+        const data = await response.json();
+
+        if (!response.ok) throw new Error("Analytics unavailable");
+
+        new Chart(document.getElementById("dischargeChart"), {
+            type: "line",
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: "River Discharge (m3/s)",
+                    data: data.discharge,
+                    borderColor: "#38bdf8",
+                    backgroundColor: "rgba(56,189,248,0.15)",
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#e5e7eb" } }
+                },
+                scales: {
+                    x: { ticks: { color: "#94a3b8" } },
+                    y: { ticks: { color: "#94a3b8" } }
+                }
+            }
+        });
+
+        const names = {
+            colombo: "Colombo",
+            gampaha: "Gampaha",
+            kegalle: "Kegalle",
+            nuwara_eliya: "Nuwara Eliya",
+            ratnapura: "Ratnapura"
+        };
+
+        const datasets = Object.entries(data.rainfall).map(
+            ([city, values]) => ({
+                label: names[city],
+                data: values
+            })
+        );
+
+        new Chart(document.getElementById("rainfallChart"), {
+            type: "bar",
+            data: {
+                labels: data.dates,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#e5e7eb" } }
+                },
+                scales: {
+                    x: { ticks: { color: "#94a3b8" } },
+                    y: { ticks: { color: "#94a3b8" } }
+                }
+            }
+        });
+
+        console.log("Historical charts loaded successfully!");
+
+    } catch(error) {
+        console.error("Analytics Error:", error);
+    }
+}
+
+loadAnalytics();
+
+</script>
+</body>
+</html>
